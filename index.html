@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="bg-papel">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Consulte estados e municípios do Brasil com dados oficiais da API de Localidades do IBGE." />
+  <meta name="theme-color" content="#0f3b3a" />
+  <title>Consulta de Estados e Municípios | IBGE</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            papel: '#f2f4f1',
+            tinta: '#0f3b3a',
+            relevo: '#c9d3cc',
+            cinza: '#5b6b67',
+            ouro: '#ffb301',
+          },
+          fontFamily: {
+            sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  
+</head>
+
+<body class="min-h-screen font-sans text-tinta antialiased">
+  <div class="mx-auto flex min-h-screen max-w-3xl flex-col gap-10 px-5 py-10 md:py-16">
+
+    <header class="flex flex-col gap-4">
+      <h1 class="text-balance text-4xl font-bold leading-tight md:text-5xl">
+        Consulta de Estados e Municípios do Brasil
+      </h1>
+      <p class="max-w-xl text-pretty text-base leading-relaxed text-cinza">
+        Escolha o estado e, em seguida um município para ver sua região,
+        segundo a divisão oficial do IBGE.
+      </p>
+    </header>
+
+    <main class="flex flex-col gap-6">
+
+      <section aria-labelledby="titulo-busca" class="rounded-2xl border border-relevo bg-papel/90 p-5 shadow-sm backdrop-blur md:p-7">
+        <h2 id="titulo-busca" class="sr-only">Selecionar localidade</h2>
+
+        <form class="grid grid-cols-1 gap-5 md:grid-cols-2" onsubmit="return false;">
+          <div class="flex flex-col gap-2">
+            <label for="select-estado" class="text-sm font-medium">Estado (UF)</label>
+            <select
+              id="select-estado"
+              name="estado"
+              class="campo-select w-full rounded-xl border border-relevo bg-papel px-4 py-3 pr-10 text-base text-tinta transition focus:border-tinta focus:outline-none focus:ring-2 focus:ring-ouro/60"
+            >
+              <option value="" selected disabled>Selecione um estado</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label for="select-municipio" class="text-sm font-medium">Município</label>
+            <select
+              id="select-municipio"
+              name="municipio"
+              disabled
+              class="campo-select w-full rounded-xl border border-relevo bg-papel px-4 py-3 pr-10 text-base text-tinta transition focus:border-tinta focus:outline-none focus:ring-2 focus:ring-ouro/60"
+            >
+              <option value="" selected disabled>Selecione primeiro um estado</option>
+            </select>
+          </div>
+        </form>
+
+        <div
+          id="loading"
+          class="hidden mt-5 flex items-center gap-3 rounded-xl bg-tinta/5 px-4 py-3 text-sm text-tinta"
+          role="status"
+          aria-live="polite"
+        >
+          <svg class="h-5 w-5 animate-spin text-tinta" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.2" stroke-width="3"></circle>
+            <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+          <span>Carregando dados do IBGE…</span>
+        </div>
+
+        <p id="erro" class="hidden mt-5 rounded-xl bg-red-100 px-4 py-3 text-sm text-red-800" role="alert"></p>
+      </section>
+
+      <article
+        id="detalhes-localidade"
+        class="hidden overflow-hidden rounded-2xl bg-tinta text-papel shadow-lg"
+        aria-live="polite"
+        aria-labelledby="detalhe-nome"
+      >
+        <div class="flex flex-col gap-3 border-b border-papel/15 p-6 md:p-8">
+          <div class="flex items-center justify-between gap-4 font-mono text-xs uppercase tracking-widest text-papel/70">
+            <span>Município</span>
+            <span>Cód. IBGE <span id="detalhe-codigo" class="text-ouro">—</span></span>
+          </div>
+          <h2 id="detalhe-nome" class="text-balance text-3xl font-bold leading-tight md:text-5xl">—</h2>
+          <p class="flex items-center gap-2 text-base text-papel/80">
+            <span id="detalhe-uf" class="rounded-md bg-ouro px-2 py-0.5 font-mono text-sm font-medium text-tinta">UF</span>
+            <span id="detalhe-estado">—</span>
+          </p>
+        </div>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-3">
+          <div class="flex flex-col gap-1 border-b border-papel/15 p-6 sm:border-b-0 sm:border-r">
+            <dt class="font-mono text-xs uppercase tracking-widest text-papel/60">Região</dt>
+            <dd id="detalhe-regiao" class="text-lg font-medium leading-snug">—</dd>
+          </div>
+          <div class="flex flex-col gap-1 border-b border-papel/15 p-6 sm:border-b-0 sm:border-r">
+            <dt class="font-mono text-xs uppercase tracking-widest text-papel/60">Mesorregião</dt>
+            <dd id="detalhe-mesorregiao" class="text-lg font-medium leading-snug">—</dd>
+          </div>
+          <div class="flex flex-col gap-1 p-6">
+            <dt class="font-mono text-xs uppercase tracking-widest text-papel/60">Microrregião</dt>
+            <dd id="detalhe-microrregiao" class="text-lg font-medium leading-snug">—</dd>
+          </div>
+        </dl>
+      </article>
+    </main>
+
+    <footer class="mt-auto font-mono text-xs text-cinza">
+      Dados: servicodados.ibge.gov.br/api/v1/localidades
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
